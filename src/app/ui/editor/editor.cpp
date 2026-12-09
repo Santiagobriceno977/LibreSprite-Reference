@@ -48,9 +48,11 @@
 #include "base/convert_to.h"
 #include "doc/conversion_she.h"
 #include "doc/doc.h"
+#include "doc/blend_funcs.h"
 #include "doc/document_event.h"
 #include "doc/mask_boundaries.h"
 #include "she/surface.h"
+#include "she/surface_format.h"
 #include "she/system.h"
 #include "ui/ui.h"
 
@@ -408,6 +410,37 @@ void Editor::updateEditor()
   View::getView(this)->updateView();
 }
 
+void Editor::drawReference(doc::Image* output, const gfx::Rect& clip)
+{
+  const auto& ref = m_reference;
+  auto* image = ref.image.get();
+  const double zoom = m_zoom.scale();
+  const double fit = std::min(double(m_sprite->width()) / image->width(),
+                              double(m_sprite->height()) / image->height());
+  const double scale = fit * ref.scale / 100.0 * zoom;
+  const double left = (m_sprite->width() * 0.5 + ref.x) * zoom - image->width() * scale * 0.5;
+  const double top = (m_sprite->height() * 0.5 + ref.y) * zoom - image->height() * scale * 0.5;
+  const int alpha = (ref.opacity * 255 + 50) / 100;
+
+  // Sample from the original image at screen resolution, including partial repaints.
+  she::SurfaceLock lock(image);
+  she::SurfaceFormatData format{};
+  image->getFormat(&format);
+  for (int y = 0; y < clip.h; ++y) {
+    const double sy = (clip.y + y + 0.5 - top) / scale;
+    if (sy < 0 || sy >= image->height())
+      continue;
+    for (int x = 0; x < clip.w; ++x) {
+      const double sx = (clip.x + x + 0.5 - left) / scale;
+      if (sx < 0 || sx >= image->width())
+        continue;
+      const auto c = image->getPixel(int(sx), int(sy));
+      const auto src = doc::rgba(gfx::getr(c), gfx::getg(c), gfx::getb(c), format.alphaMask ? gfx::geta(c) : 255);
+      output->putPixel(x, y, doc::rgba_blender_normal(output->getPixel(x, y), src, alpha));
+    }
+  }
+}
+
 void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& spriteRectToDraw, int dx, int dy)
 {
   // Clip from sprite and apply zoom
@@ -517,6 +550,9 @@ void Editor::drawOneSpriteUnclippedRect(ui::Graphics* g, const gfx::Rect& sprite
   }
 
   if (rendered) {
+    if (m_reference.image && m_reference.visible && m_reference.opacity > 0)
+      drawReference(rendered.get(), rc);
+
     // Pre-render decorator.
     if ((m_flags & kShowDecorators) && m_decorator) {
       EditorPreRenderImpl preRender(this, rendered.get(),

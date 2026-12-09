@@ -75,6 +75,17 @@ function copyDependencies(exe, target) {
             if (err) addImport(dll, searchQueue);
             else {
                 console.log('copied', src);
+                // SDL2-compat loads SDL3 at runtime, outside the PE import table.
+                if (dll.toLowerCase() === 'sdl2.dll' && !blacklist.includes('sdl3.dll')) {
+                    const runtime = path.join(path.dirname(src), 'SDL3.dll');
+                    const sdl2 = fs.readFileSync(src);
+                    if (sdl2.includes('SDL3.dll') || sdl2.includes(Buffer.from('SDL3.dll', 'utf16le'))) {
+                        blacklist.push('sdl3.dll');
+                        fs.copyFileSync(runtime, path.join(target, 'SDL3.dll'));
+                        console.log('copied', runtime);
+                        copyDependencies(runtime, target);
+                    }
+                }
                 copyDependencies(src, target);
             }
         });
