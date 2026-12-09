@@ -31,6 +31,9 @@
 #include "ui/timer.h"
 #include "ui/widget.h"
 
+#include <memory>
+
+namespace she { class Surface; }
 namespace doc {
   class Layer;
   class Site;
@@ -65,6 +68,14 @@ namespace app {
                , public IColorSource
                , public tools::ActiveToolObserver {
   public:
+    struct Reference {
+      std::shared_ptr<she::Surface> image;
+      int x = 0, y = 0;
+      int scale = 100, opacity = 35;
+      bool visible = true;
+    };
+    Reference& reference() { return m_reference; }
+
     enum EditorFlags {
       kNoneFlag = 0,
       kShowGrid = 1,
@@ -272,6 +283,8 @@ namespace app {
     // Current decorator (to draw extra UI elements).
     EditorDecorator* m_decorator;
 
+    Reference m_reference;
+    void drawReference(doc::Image* output, const gfx::Rect& clip);
     Document* m_document;         // Active document in the editor
     Sprite* m_sprite;             // Active sprite in the editor
     Layer* m_layer;               // Active layer in the editor

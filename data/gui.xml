@@ -102,6 +102,9 @@
       <key command="ReselectMask" shortcut="Ctrl+Shift+D" mac="Cmd+Shift+D" />
       <key command="InvertMask" shortcut="Ctrl+Shift+I" mac="Cmd+Shift+I" />
       <!-- View -->
+      <key command="ReferenceImage" shortcut="Ctrl+Shift+R">
+        <param name="action" value="toggle" />
+      </key>
       <key command="Refresh" shortcut="F5" />
       <key command="TogglePreview" shortcut="F7" />
       <key command="FullscreenPreview" shortcut="F8" />
@@ -735,6 +738,13 @@
         <item command="SaveMask" text="&amp;Save to MSK file" />
       </menu>
       <menu text="&amp;View">
+        <menu text="Referencia HD">
+          <item command="ReferenceImage" text="Cargar imagen..."><param name="action" value="load" /></item>
+          <item command="ReferenceImage" text="Ajustar imagen..."><param name="action" value="settings" /></item>
+          <item command="ReferenceImage" text="Ajustar al lienzo"><param name="action" value="fit" /></item>
+          <item command="ReferenceImage" text="Mostrar referencia"><param name="action" value="toggle" /></item>
+          <item command="ReferenceImage" text="Quitar referencia"><param name="action" value="remove" /></item>
+        </menu>
         <item command="DuplicateView" text="Duplicate &amp;View" />
         <separator />
         <item command="ShowExtras" text="&amp;Extras" />
